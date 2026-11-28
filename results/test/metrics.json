@@ -1,0 +1,184 @@
+{
+  "split": "test",
+  "accuracy": 0.9473684430122375,
+  "loss": 0.2007708102464676,
+  "loss_balanced": 0.2215917408466339,
+  "confusion_matrix": [
+    [
+      6,
+      1
+    ],
+    [
+      0,
+      12
+    ]
+  ],
+  "classes": [
+    "faulty sticker label",
+    "perfect sticker label"
+  ],
+  "per_class": {
+    "faulty sticker label": {
+      "precision": 1.0,
+      "recall": 0.8571428571428571
+    },
+    "perfect sticker label": {
+      "precision": 0.9230769230769231,
+      "recall": 1.0
+    }
+  },
+  "predictions": [
+    {
+      "file": "IMG_5138_jpg_crop_1_jpg.rf.71132f394910d31d52a45dceca8fcecc.jpg",
+      "output": "000_WRONG_normal.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.7354,
+      "correct": false
+    },
+    {
+      "file": "IMG_5143_jpg_crop_1_jpg.rf.dc55c75c1f1162ce256c6d1c24d36acb.jpg",
+      "output": "001_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.9299,
+      "correct": true
+    },
+    {
+      "file": "IMG_5323_jpg_crop_0_jpg.rf.d9a7450bf8eb52b6f51058242d771c7d.jpg",
+      "output": "002_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.9672,
+      "correct": true
+    },
+    {
+      "file": "IMG_5324_jpg_crop_2_jpg.rf.39f5a8863db83796452152874319eb75.jpg",
+      "output": "003_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.9484,
+      "correct": true
+    },
+    {
+      "file": "IMG_5330_jpg_crop_1_jpg.rf.1f27df32615ac9554c7855f0139bb021.jpg",
+      "output": "004_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.6497,
+      "correct": true
+    },
+    {
+      "file": "IMG_5336_jpg_crop_1_jpg.rf.44cdf91f497221751922a0cd92d6c62d.jpg",
+      "output": "005_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.8637,
+      "correct": true
+    },
+    {
+      "file": "IMG_5626_jpg_crop_1_jpg.rf.7c32047e3055bd9d12a23c5eea5a7677.jpg",
+      "output": "006_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.9622,
+      "correct": true
+    },
+    {
+      "file": "IMG_5328_jpg_crop_1_jpg.rf.d775582dc95b2f290f13ef14ca99c1c2.jpg",
+      "output": "007_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.9375,
+      "correct": true
+    },
+    {
+      "file": "IMG_5329_jpg_crop_1_jpg.rf.ee569594c71f0a4354a9c53879b6856b.jpg",
+      "output": "008_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.9199,
+      "correct": true
+    },
+    {
+      "file": "IMG_5448_jpg_crop_2_jpg.rf.5e03d4a5d056b50da7cea97712e15557.jpg",
+      "output": "009_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.8256,
+      "correct": true
+    },
+    {
+      "file": "IMG_5451_jpg_crop_1_jpg.rf.6310c477a7a856b98fee6625cb7a7d4c.jpg",
+      "output": "010_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.9508,
+      "correct": true
+    },
+    {
+      "file": "IMG_5454_jpg_crop_2_jpg.rf.64ab6fa945007f6def1361779c5218eb.jpg",
+      "output": "011_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.9317,
+      "correct": true
+    },
+    {
+      "file": "IMG_5464_jpg_crop_1_jpg.rf.b0c934fd1313a537cff570ed51c22e5f.jpg",
+      "output": "012_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.9363,
+      "correct": true
+    },
+    {
+      "file": "IMG_5468_jpg_crop_2_jpg.rf.5f2e45acff51c6e82e544c44bdc840a4.jpg",
+      "output": "013_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.9544,
+      "correct": true
+    },
+    {
+      "file": "IMG_5600_jpg_crop_0_jpg.rf.e8d26ea36f003f162adc14a20c3b9ad7.jpg",
+      "output": "014_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.6895,
+      "correct": true
+    },
+    {
+      "file": "IMG_5600_jpg_crop_1_jpg.rf.6c6f58b01b3e29a1fdc15b9008a27590.jpg",
+      "output": "015_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.7761,
+      "correct": true
+    },
+    {
+      "file": "IMG_5604_jpg_crop_0_jpg.rf.3ad2b44f4c739ecd6955af648f1557b7.jpg",
+      "output": "016_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.898,
+      "correct": true
+    },
+    {
+      "file": "IMG_5613_jpg_crop_1_jpg.rf.9f289e88381b0edcddfec9417f4af206.jpg",
+      "output": "017_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.9403,
+      "correct": true
+    },
+    {
+      "file": "IMG_5625_jpg_crop_1_jpg.rf.9060046d677c53fd180e16022a439930.jpg",
+      "output": "018_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.7105,
+      "correct": true
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "split": "valid",
+  "accuracy": 0.8888888955116272,
+  "loss": 0.20382918417453766,
+  "loss_balanced": 0.19799932837486267,
+  "confusion_matrix": [
+    [
+      5,
+      1
+    ],
+    [
+      0,
+      3
+    ]
+  ],
+  "classes": [
+    "faulty sticker label",
+    "perfect sticker label"
+  ],
+  "per_class": {
+    "faulty sticker label": {
+      "precision": 1.0,
+      "recall": 0.8333333333333334
+    },
+    "perfect sticker label": {
+      "precision": 0.75,
+      "recall": 1.0
+    }
+  },
+  "predictions": [
+    {
+      "file": "IMG_5138_jpg_crop_2_jpg.rf.862f764196a38cdd4022e5fb6119717a.jpg",
+      "output": "000_WRONG_normal.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.6003,
+      "correct": false
+    },
+    {
+      "file": "IMG_5318_jpg_crop_1_jpg.rf.8e172c6126e3b6ffc069a190a1507d05.jpg",
+      "output": "001_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.9586,
+      "correct": true
+    },
+    {
+      "file": "IMG_5320_jpg_crop_1_jpg.rf.4366ab7330681984e4468111623deb5c.jpg",
+      "output": "002_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.8933,
+      "correct": true
+    },
+    {
+      "file": "IMG_5323_jpg_crop_1_jpg.rf.f8bfa63b12a77b716860097c194fb6ba.jpg",
+      "output": "003_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.9636,
+      "correct": true
+    },
+    {
+      "file": "IMG_5626_jpg_crop_2_jpg.rf.d04e6b631fa17138ee8a78ca4d45af09.jpg",
+      "output": "004_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.9588,
+      "correct": true
+    },
+    {
+      "file": "IMG_5628_jpg_crop_2_jpg.rf.d03cc53ef9187e2b1ce3fed17a11bf81.jpg",
+      "output": "005_ok_faulty.jpg",
+      "ground_truth": "faulty sticker label",
+      "prediction": "faulty sticker label",
+      "confidence": 0.8679,
+      "correct": true
+    },
+    {
+      "file": "IMG_5616_jpg_crop_1_jpg.rf.14ac5e2d3f7f7f508859644d414c560a.jpg",
+      "output": "006_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.8961,
+      "correct": true
+    },
+    {
+      "file": "IMG_5618_jpg_crop_1_jpg.rf.bc93a1ec3ce64258f673f2d0fef71fae.jpg",
+      "output": "007_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.758,
+      "correct": true
+    },
+    {
+      "file": "IMG_5618_jpg_crop_2_jpg.rf.4831d105b8b5e904586bd5732fe91452.jpg",
+      "output": "008_ok_normal.jpg",
+      "ground_truth": "perfect sticker label",
+      "prediction": "perfect sticker label",
+      "confidence": 0.8566,
+      "correct": true
+    }
+  ]
+}

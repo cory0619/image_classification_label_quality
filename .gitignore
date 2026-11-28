@@ -1,0 +1,4 @@
+# 모델 가중치: 파일당 300MB 이상이라 GitHub 한도(100MB)를 넘는다
+weights/
+__pycache__/
+*.tmp.png
