@@ -1,23 +1,23 @@
 # image_classification_label_quality
 
-병에 붙은 스티커 라벨이 정상인지 불량(들뜸·찢김)인지 분류하는 모델입니다.
-ConvNeXt-Base 백본(timm `convnext_base`, smp 표기로는 `tu-convnext_base`)에 분류 헤드 3개를 달아 앙상블합니다.
+A model that classifies whether the sticker label on a bottle is normal or faulty (lifted or torn).
+It attaches three classification heads to a ConvNeXt-Base backbone (timm `convnext_base`, `tu-convnext_base` in smp notation) and ensembles them.
 
-## 모델 구조
+## Model architecture
 
 ```mermaid
 flowchart TD
-    IN["입력 이미지<br/>3 × 224 × 224"]
-    STEM["stem · 고정<br/>4×4 conv<br/>stride 4<br/>128 × 56 × 56"]
-    S0["stage 0 · 고정<br/>블록 × 3<br/>128 × 56 × 56"]
-    S1["stage 1 · 고정<br/>블록 × 3<br/>256 × 28 × 28"]
-    S2["stage 2 · 학습<br/>블록 × 27<br/>512 × 14 × 14"]
-    S3["stage 3 · 학습<br/>블록 × 3<br/>1024 × 7 × 7"]
+    IN["Input image<br/>3 × 224 × 224"]
+    STEM["stem · frozen<br/>4×4 conv<br/>stride 4<br/>128 × 56 × 56"]
+    S0["stage 0 · frozen<br/>3 blocks<br/>128 × 56 × 56"]
+    S1["stage 1 · frozen<br/>3 blocks<br/>256 × 28 × 28"]
+    S2["stage 2 · fine-tuned<br/>27 blocks<br/>512 × 14 × 14"]
+    S3["stage 3 · fine-tuned<br/>3 blocks<br/>1024 × 7 × 7"]
     IN --> STEM --> S0 --> S1 --> S2 --> S3
 
-    S3 --> P1["평균 풀링<br/>1024"]
-    S3 --> P2["최대 풀링<br/>1024"]
-    S2 --> P3["평균 + 최대<br/>풀링<br/>512 + 512"]
+    S3 --> P1["Average pooling<br/>1024"]
+    S3 --> P2["Max pooling<br/>1024"]
+    S2 --> P3["Average + max<br/>pooling<br/>512 + 512"]
 
     P1 --> H1["H1 · s3_avg<br/>LayerNorm<br/>Dropout<br/>Linear → 2"]
     P2 --> H2["H2 · s3_max<br/>LayerNorm<br/>Dropout<br/>Linear → 2"]
@@ -26,7 +26,7 @@ flowchart TD
     H1 -- softmax --> ENS
     H2 -- softmax --> ENS
     H3 -- softmax --> ENS
-    ENS["확률 평균"] --> OUT["예측<br/>정상 / 불량"]
+    ENS["Average probabilities"] --> OUT["Prediction<br/>normal / faulty"]
 
     classDef frozen fill:#e3ecf8,stroke:#5b84c4,color:#1a1a1a
     classDef tuned fill:#fde6d5,stroke:#e0823d,color:#1a1a1a
@@ -36,97 +36,97 @@ flowchart TD
     class H1,H2,H3 head
 ```
 
-| 색 | 구간 | 파라미터 | 학습 여부 |
+| Color | Section | Parameters | Trained? |
 |---|---|---|---|
-| 파랑 | stem, stage 0·1 | 2.2M | 항상 고정 |
-| 주황 | stage 2·3 | 85.4M | 2단계에서 미세조정 |
-| 초록 | 분류 헤드 3개 | 각 4,098 | 처음부터 학습 |
+| Blue | stem, stages 0–1 | 2.2M | Always frozen |
+| Orange | stages 2–3 | 85.4M | Fine-tuned in phase 2 |
+| Green | 3 classification heads | 4,098 each | Trained from scratch |
 
-각 칸의 마지막 줄은 출력 크기(채널 × 높이 × 너비)입니다. 전체 파라미터는 87.6M입니다.
+The last line in each box is the output size (channels × height × width). The model has 87.6M parameters in total.
 
-### ConvNeXt 블록
+### ConvNeXt block
 
-모든 stage는 아래 블록을 반복합니다. 다운샘플은 LayerNorm 뒤에 2×2 conv(stride 2)를 둔 것으로, 해상도를 절반으로 줄이고 채널을 두 배로 늘립니다.
+Every stage repeats the block below. Downsampling is a LayerNorm followed by a 2×2 conv (stride 2), which halves the resolution and doubles the number of channels.
 
 ```mermaid
 flowchart LR
-    X["입력<br/>C × H × W"] --> DW["7×7<br/>depthwise conv"]
+    X["Input<br/>C × H × W"] --> DW["7×7<br/>depthwise conv"]
     DW --> LN["LayerNorm"]
     LN --> FC1["Linear<br/>C → 4C"]
     FC1 --> ACT["GELU"]
     ACT --> FC2["Linear<br/>4C → C"]
     FC2 --> LS["layer scale"]
     LS --> ADD(("+"))
-    X -- 잔차 연결 --> ADD
-    ADD --> Y["출력<br/>C × H × W"]
+    X -- residual connection --> ADD
+    ADD --> Y["Output<br/>C × H × W"]
 ```
 
-### 분류 헤드
+### Classification heads
 
-헤드 3개는 구조가 같습니다(LayerNorm → Dropout 0.2 → Linear, 각 4,098개 파라미터). 서로 다른 특징을 입력으로 받기 때문에 서로 다른 근거로 판단합니다.
+The three heads share the same structure (LayerNorm → Dropout 0.2 → Linear, 4,098 parameters each). Because each receives a different feature as input, each bases its decision on different evidence.
 
-| 헤드 | 입력 | 보는 것 |
+| Head | Input | What it looks at |
 |---|---|---|
-| H1 `s3_avg` | stage 3 평균 풀링 (7×7) | 이미지 전체의 문맥 |
-| H2 `s3_max` | stage 3 최대 풀링 (7×7) | 가장 강하게 반응한 한 곳. 라벨이 한 군데만 들떠도 잡아냄 |
-| H3 `s2_avgmax` | stage 2 평균 + 최대 풀링 (14×14) | 더 촘촘한 해상도의 국소 형상 |
+| H1 `s3_avg` | stage 3 average pooling (7×7) | Global context of the whole image |
+| H2 `s3_max` | stage 3 max pooling (7×7) | The single most strongly activated spot. Catches a label that is lifted in just one place |
+| H3 `s2_avgmax` | stage 2 average + max pooling (14×14) | Local shapes at a finer resolution |
 
-H1의 LayerNorm은 사전학습된 ConvNeXt의 마지막 LayerNorm을 그대로 이어받고, 모든 Linear는 0으로 초기화합니다.
+H1's LayerNorm inherits the final LayerNorm of the pretrained ConvNeXt as is, and every Linear layer is zero-initialized.
 
-### 앙상블
+### Ensemble
 
-로짓이 아니라 헤드별 softmax 확률을 평균합니다. 로짓을 평균하면 과신하는 헤드 하나가 결과를 지배하지만, 확률을 평균하면 각 헤드의 영향이 1/3로 제한됩니다.
+The per-head softmax probabilities are averaged, not the logits. Averaging logits lets a single overconfident head dominate the result, whereas averaging probabilities caps each head's influence at 1/3.
 
 $$p(c \mid x) = \frac{1}{3}\sum_{k=1}^{3} \mathrm{softmax}(z_k)_c$$
 
-추론할 때는 좌우 반전한 입력의 확률 3개를 더해 6개를 평균합니다.
+At inference time, the three probabilities from a horizontally flipped copy of the input are added as well, so six probabilities are averaged in total.
 
-## 학습
+## Training
 
 ```mermaid
 flowchart LR
-    A["1단계<br/>epoch 1–10<br/>헤드만 학습"] --> B["2단계<br/>epoch 11–30<br/>stage 2·3<br/>+ 헤드 학습"]
-    B --> C["매 epoch 검증<br/>eval_loss 최저<br/>best_model.pt<br/>갱신"]
+    A["Phase 1<br/>epochs 1–10<br/>heads only"] --> B["Phase 2<br/>epochs 11–30<br/>stages 2–3<br/>+ heads"]
+    B --> C["Validate every epoch<br/>update best_model.pt<br/>at the lowest<br/>eval_loss"]
 ```
 
-| 항목 | 1단계 (헤드만) | 2단계 (미세조정) |
+| | Phase 1 (heads only) | Phase 2 (fine-tuning) |
 |---|---|---|
-| 학습률 | 헤드 1e-3 | stage 2 5e-6, stage 3 2e-5, 헤드 1e-4 |
-| 스케줄 | warmup 0.5 epoch + cosine | warmup 2 epoch + cosine |
-| weight decay | 0.01 | 0.05 |
-| 최대 VRAM (RTX 5080) | 약 0.6GB | 약 2.8GB |
+| Learning rate | heads 1e-3 | stage 2 5e-6, stage 3 2e-5, heads 1e-4 |
+| Schedule | 0.5-epoch warmup + cosine | 2-epoch warmup + cosine |
+| Weight decay | 0.01 | 0.05 |
+| Peak VRAM (RTX 5080) | ~0.6 GB | ~2.8 GB |
 
-- **손실**: 헤드별 교차 엔트로피의 평균입니다(label smoothing 0.1). 앙상블 출력에는 손실을 걸지 않아 헤드들이 서로 독립적으로 학습됩니다.
-- **Mixed precision**: `torch.amp.autocast`(fp16)와 `torch.amp.GradScaler`를 씁니다. 풀링, 헤드, 손실은 float32로 계산합니다.
-- **증강**: 좌우 반전, ±10° 회전, 소폭 이동·확대축소, 약한 색상 변화입니다. 라벨 가장자리의 얇은 불량 흔적을 지울 수 있는 강한 크롭, 블러, RandomErasing, mixup은 쓰지 않습니다.
-- **epoch**: 학습 이미지 64장을 증강을 달리해 4번 반복하므로 배치 16 기준 16 step입니다.
+- **Loss**: the mean of the per-head cross-entropy losses (label smoothing 0.1). No loss is applied to the ensemble output, so the heads learn independently of one another.
+- **Mixed precision**: uses `torch.amp.autocast` (fp16) and `torch.amp.GradScaler`. Pooling, the heads, and the loss are computed in float32.
+- **Augmentation**: horizontal flip, ±10° rotation, slight translation and scaling, and mild color jitter. Aggressive crops, blur, RandomErasing, and mixup are not used because they can erase the thin defect traces along the label edge.
+- **Epoch**: the 64 training images are repeated 4 times with different augmentations, which gives 16 steps at batch size 16.
 
-## 실행
+## Usage
 
 ```bash
 pip install torch torchvision timm opencv-python matplotlib safetensors
 
-python train_test.py train    # 학습
-python train_test.py test     # 검증 (기본 test 분할, --split valid 가능)
+python train_test.py train    # train
+python train_test.py test     # evaluate (test split by default; --split valid is also available)
 ```
 
-- **사전학습 가중치**: `weights/model.safetensors`가 없으면 학습을 시작할 때 Hugging Face의 [`timm/convnext_base.fb_in22k_ft_in1k`](https://huggingface.co/timm/convnext_base.fb_in22k_ft_in1k)에서 자동으로 내려받습니다(354MB).
-- **학습 결과물**: `weights/best_model.pt`, `results/train_log.csv`, `results/loss_curve.png`(epoch마다 갱신)가 만들어집니다.
-- **검증 결과물**: `results/<분할>/`에 예측 클래스를 상단에 적은 이미지, `summary.jpg`, `metrics.json`이 저장됩니다.
+- **Pretrained weights**: if `weights/model.safetensors` is missing, it is downloaded automatically from Hugging Face [`timm/convnext_base.fb_in22k_ft_in1k`](https://huggingface.co/timm/convnext_base.fb_in22k_ft_in1k) when training starts (354 MB).
+- **Training outputs**: `weights/best_model.pt`, `results/train_log.csv`, and `results/loss_curve.png` (updated every epoch).
+- **Evaluation outputs**: `results/<split>/` receives each image with its predicted class written at the top, plus `summary.jpg` and `metrics.json`.
 
-## 결과
+## Results
 
-| 분할 | 정확도 | 손실 |
+| Split | Accuracy | Loss |
 |---|---|---|
-| valid (9장) | 8/9 | 0.198 |
-| test (19장) | 18/19 | 0.222 |
+| valid (9 images) | 8/9 | 0.198 |
+| test (19 images) | 18/19 | 0.222 |
 
-손실은 클래스별 평균의 평균입니다. 틀린 두 장은 모두 불량을 정상으로 본 경우입니다. 이미지 수가 적어 test 한 장이 5.3%p에 해당하므로 수치는 참고용으로만 보세요.
+Loss is the mean of the per-class means. Both misclassified images are faulty labels predicted as normal. With this few images a single test image is worth 5.3 percentage points, so treat these numbers as indicative only.
 
-![손실 곡선](results/loss_curve.png)
+![Loss curve](results/loss_curve.png)
 
-![test 분할 예측](results/test/summary.jpg)
+![Predictions on the test split](results/test/summary.jpg)
 
-## 데이터셋
+## Dataset
 
-[sticker label 2](https://universe.roboflow.com/pzys-workspace/sticker-label-2) (Roboflow Universe, pzys-workspace, CC BY 4.0)의 v2를 `data/`에 포함했습니다. 224×224 이미지 92장이며 train 64장, valid 9장, test 19장입니다.
+Version 2 of [sticker label 2](https://universe.roboflow.com/pzys-workspace/sticker-label-2) (Roboflow Universe, pzys-workspace, CC BY 4.0) is included under `data/`. It contains 92 images at 224×224: 64 train, 9 valid, and 19 test.
