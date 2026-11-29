@@ -14,15 +14,18 @@
   검증 세트 기준 4개 조합을 시드 3개씩 비교해 eval_loss가 가장 낮았던 조합이다.
 - 앙상블: 헤드별 softmax 확률의 평균 (로짓 평균과 달리 과신하는 헤드 하나가 결과를 지배하지 못함)
 - 학습: 1단계 헤드만(선형 프로브) -> 2단계 백본 미세조정, torch.amp mixed precision
+- 사전학습 가중치(weights/model.safetensors)가 없으면 학습 시작 시 Hugging Face에서 자동으로 내려받는다
 """
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
 import random
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 import cv2
@@ -42,6 +45,10 @@ DATA_DIR = ROOT / "data" / "sticker-label-2" / "v2-folder"
 PRETRAINED = ROOT / "weights" / "model.safetensors"
 BEST_PATH = ROOT / "weights" / "best_model.pt"
 RESULT_DIR = ROOT / "results"
+
+# 사전학습 가중치: timm `convnext_base.fb_in22k_ft_in1k` (ImageNet-22k 사전학습 후 1k 미세조정, 354MB)
+PRETRAINED_URL = "https://huggingface.co/timm/convnext_base.fb_in22k_ft_in1k/resolve/main/model.safetensors"
+PRETRAINED_SHA256 = "4853efc8d5dd3ed9b0f888a9c601d7556373599f944f9ac79af8b8ec81aa7381"
 
 IMG_SIZE = 224
 MEAN = (0.485, 0.456, 0.406)
@@ -124,6 +131,37 @@ def train_batches(ds, transform, batch_size, passes):
 
 
 # --------------------------------------------------------------------------- 모델
+def ensure_pretrained(path):
+    """사전학습 가중치가 경로에 없으면 내려받는다. SHA-256이 맞을 때만 제자리에 둔다."""
+    path = Path(path)
+    if path.is_file():
+        return path
+    print(f"pretrained weights not found: {path}\ndownloading {PRETRAINED_URL}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".part")            # 받다가 끊긴 파일이 완성본으로 보이지 않게
+    sha = hashlib.sha256()
+    try:
+        with urllib.request.urlopen(PRETRAINED_URL, timeout=60) as resp, open(tmp, "wb") as f:
+            total = int(resp.headers.get("Content-Length") or 0)
+            done, next_report = 0, 0.1
+            while chunk := resp.read(1 << 20):
+                f.write(chunk)
+                sha.update(chunk)
+                done += len(chunk)
+                if total and done >= next_report * total:
+                    print(f"  {done / 2**20:4.0f} / {total / 2**20:.0f} MiB", flush=True)
+                    next_report += 0.1
+    except OSError as e:
+        tmp.unlink(missing_ok=True)
+        sys.exit(f"[error] download failed: {e}\n        download the file yourself and save it as {path}")
+    if sha.hexdigest() != PRETRAINED_SHA256:
+        tmp.unlink(missing_ok=True)
+        sys.exit("[error] downloaded file is incomplete or corrupted (SHA-256 mismatch). run again.")
+    os.replace(tmp, path)
+    print(f"saved: {path}")
+    return path
+
+
 class ClsHead(nn.Module):
     def __init__(self, in_dim, num_classes, drop):
         super().__init__()
@@ -336,7 +374,7 @@ def cmd_train(args):
           + (f" | test {test_ds.counts()}" if test_ds else ""))
     print(f"device: {device} | mixed precision (torch.amp): {'on' if amp else 'off'}")
 
-    model = StickerClassifier(len(train_ds.classes), pretrained=args.pretrained).to(
+    model = StickerClassifier(len(train_ds.classes), pretrained=ensure_pretrained(args.pretrained)).to(
         device, memory_format=torch.channels_last)
     scaler = torch.amp.GradScaler(device.type, enabled=amp)
     tf = build_transform(train=True)
@@ -534,7 +572,7 @@ def main():
 
     tr = sub.add_parser("train", help="학습")
     tr.add_argument("--data", default=str(DATA_DIR))
-    tr.add_argument("--pretrained", default=str(PRETRAINED))
+    tr.add_argument("--pretrained", default=str(PRETRAINED), help="사전학습 가중치 경로 (없으면 자동 다운로드)")
     tr.add_argument("--out", default=str(BEST_PATH), help="best_model.pt 저장 경로")
     tr.add_argument("--log", default=str(RESULT_DIR / "train_log.csv"))
     tr.add_argument("--plot", default=str(RESULT_DIR / "loss_curve.png"), help="손실 곡선 PNG (epoch마다 갱신)")
